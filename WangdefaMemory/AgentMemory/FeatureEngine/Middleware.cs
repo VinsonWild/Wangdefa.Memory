@@ -362,16 +362,14 @@ public class Middleware
                 }
             }
 
-            // ★ 放宽拼装闸门：route 为 deep 时强制拼 deepContent
-            if (intentResult.MemoryInjectionMode == "detail" ||
-                intentResult.MemoryInjectionMode == "full" ||
-                route == "deep")
-            {
-                if (!string.IsNullOrEmpty(cognitiveResult.SourcePath))
-                    parts.Add($"概览路径：{cognitiveResult.SourcePath}");
-                if (!string.IsNullOrEmpty(deepContent))
-                    parts.Add($"详情：{deepContent}");
-            }
+            // 取到什么就拼什么：deepContent 只在 medium/deep 时被填充，
+            // shallow 恒为空，因此“非空”本身就是该不该拼的依据。
+            // 原先这里另设了一道开关（MemoryInjectionMode + route == "deep"），
+            // 与 route 判断重复，且把 medium 的概览一并挡掉了。
+            if (!string.IsNullOrEmpty(cognitiveResult.SourcePath))
+                parts.Add($"概览路径：{cognitiveResult.SourcePath}");
+            if (!string.IsNullOrEmpty(deepContent))
+                parts.Add($"深度内容（{route}）：{deepContent}");
 
             if (!string.IsNullOrEmpty(cognitiveResult.RecordId))
                 parts.Add($"记录ID：{cognitiveResult.RecordId}");

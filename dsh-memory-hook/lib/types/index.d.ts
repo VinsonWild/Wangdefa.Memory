@@ -15,6 +15,14 @@
  * @module @wangdefa/dsh-wangdefa-memory-hook
  */
 import type { Context } from '@deepseek-ai/cordis';
+declare module '@deepseek-ai/dsh-llm/types' {
+    interface MessageSourceMap {
+        'plugin:wangdefa-memory-hook': {
+            kind: 'plugin:wangdefa-memory-hook';
+            plugin: 'wangdefa-memory-hook';
+        };
+    }
+}
 /** Plugin config: MCP tool names and injection cap. */
 export interface MemoryHookConfig {
     mcpPrefix?: string;
