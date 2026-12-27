@@ -12,19 +12,19 @@ importers:
         specifier: ^4.0.1
         version: 4.0.2
       '@deepseek-ai/dsh-agent':
-        specifier: ^0.1.0-rc.5
+        specifier: '>=0.1.0-rc.5'
         version: 0.1.0-rc.6(fd02a188607bf95239ea4dc11d806a44)
       '@deepseek-ai/dsh-invariants':
-        specifier: ^0.1.0-rc.5
+        specifier: '>=0.1.0-rc.5'
         version: 0.1.0-rc.8(@deepseek-ai/cordis@4.0.2)
       '@deepseek-ai/dsh-llm':
-        specifier: ^0.1.0-rc.5
+        specifier: '>=0.1.0-rc.5'
         version: 0.1.0-rc.8(@deepseek-ai/cordis@4.0.2)(@deepseek-ai/dsh-attachment@0.1.0-rc.8(@deepseek-ai/cordis@4.0.2)(@deepseek-ai/dsh-brand@0.1.0-rc.8(@deepseek-ai/cordis@4.0.2)(@deepseek-ai/dsh-invariants@0.1.0-rc.8(@deepseek-ai/cordis@4.0.2)))(@deepseek-ai/dsh-invariants@0.1.0-rc.8(@deepseek-ai/cordis@4.0.2)))(@deepseek-ai/dsh-brand@0.1.0-rc.8(@deepseek-ai/cordis@4.0.2)(@deepseek-ai/dsh-invariants@0.1.0-rc.8(@deepseek-ai/cordis@4.0.2)))(@deepseek-ai/dsh-invariants@0.1.0-rc.8(@deepseek-ai/cordis@4.0.2))(@deepseek-ai/dsh-timeout@0.1.0-rc.8(@deepseek-ai/cordis@4.0.2)(@deepseek-ai/dsh-invariants@0.1.0-rc.8(@deepseek-ai/cordis@4.0.2)))
       '@deepseek-ai/dsh-session':
-        specifier: ^0.1.0-rc.5
+        specifier: '>=0.1.0-rc.5'
         version: 0.1.0-rc.8(563f6732ba021aee75ff0d3cc3274cba)
       '@deepseek-ai/dsh-tools':
-        specifier: ^0.1.0-rc.5
+        specifier: '>=0.1.0-rc.5'
         version: 0.1.0-rc.8(df525a17d31f10d043b80c3fcb0f7422)
     devDependencies:
       '@types/node':
@@ -32,7 +32,10 @@ importers:
         version: 26.6.2
       tsdown:
         specifier: ^0.22.2
-        version: 0.22.14
+        version: 0.22.14(typescript@5.9.3)
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
 
 packages:
 
@@ -533,6 +536,11 @@ packages:
       unrun:
         optional: true
 
+  typescript@5.9.3:
+    resolution: {integrity: sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==}
+    engines: {node: '>=14.17'}
+    hasBin: true
+
   unconfig-core@7.5.0:
     resolution: {integrity: sha512-Su3FauozOGP44ZmKdHy2oE6LPjk51M/TRRjHv2HNCWiDvfvCoxC2lno6jevMA91MYAdCdwP05QnWdWpSbncX/w==}
 
@@ -826,7 +834,7 @@ snapshots:
 
   resolve-pkg-maps@1.0.0: {}
 
-  rolldown-plugin-dts@0.27.14(rolldown@1.2.9):
+  rolldown-plugin-dts@0.27.14(rolldown@1.2.9)(typescript@5.9.3):
     dependencies:
       dts-resolver: 3.0.0
       get-tsconfig: 5.0.0-beta.5
@@ -835,6 +843,8 @@ snapshots:
       yuku-ast: 0.8.7
       yuku-codegen: 0.8.7
       yuku-parser: 0.8.7
+    optionalDependencies:
+      typescript: 5.9.3
     transitivePeerDependencies:
       - oxc-resolver
 
@@ -868,7 +878,7 @@ snapshots:
 
   tree-kill@1.2.2: {}
 
-  tsdown@0.22.14:
+  tsdown@0.22.14(typescript@5.9.3):
     dependencies:
       ansis: 4.4.0
       cac: 7.0.0
@@ -879,17 +889,21 @@ snapshots:
       obug: 2.2.1
       picomatch: 4.0.7
       rolldown: 1.2.9
-      rolldown-plugin-dts: 0.27.14(rolldown@1.2.9)
+      rolldown-plugin-dts: 0.27.14(rolldown@1.2.9)(typescript@5.9.3)
       tinyexec: 1.3.1
       tinyglobby: 0.2.17
       tree-kill: 1.2.2
       unconfig-core: 7.5.0
       verkit: 0.3.2
+    optionalDependencies:
+      typescript: 5.9.3
     transitivePeerDependencies:
       - '@typescript/native-preview'
       - '@volar/typescript'
       - oxc-resolver
       - vue-tsc
+
+  typescript@5.9.3: {}
 
   unconfig-core@7.5.0:
     dependencies:

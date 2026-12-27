@@ -53,9 +53,10 @@ jobs:
       - name: Pack ZIP
         run: |
           mkdir -p release
-          cp WangdefaMemory.MCP/bin/Release/net10.0/*.dll release/
-          cp WangdefaMemory.MCP/bin/Release/net10.0/*.json release/
-          cp WangdefaMemory.MCP/bin/Release/net10.0/*.runtimeconfig.json release/
+          # 复制整个 Release 输出（含 *.dll、*.json、runtimes/ 下的平台原生库）。
+          # 注意 runtimes/ 必须带上：SQLite 的原生 e_sqlite3 只在那里，缺了它
+          # 下载 ZIP 的机器会在启动时找不到数据库驱动。
+          cp -r WangdefaMemory.MCP/bin/Release/net10.0/* release/
           cd release && zip -r ../WangdefaMemory.MCP.zip . && cd ..
 
       # ==========================

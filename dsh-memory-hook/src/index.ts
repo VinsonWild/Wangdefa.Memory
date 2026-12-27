@@ -30,6 +30,16 @@ import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
 import { execSync } from 'node:child_process'
+import type {} from '@deepseek-ai/dsh-llm/types'
+
+declare module '@deepseek-ai/dsh-llm/types' {
+  interface MessageSourceMap {
+    'plugin:wangdefa-memory-hook': {
+      kind: 'plugin:wangdefa-memory-hook'
+      plugin: 'wangdefa-memory-hook'
+    }
+  }
+}
 
 /**
  * Brand a string as a tool-call id across DSH versions.
@@ -47,7 +57,7 @@ const brandToolCallId: (id: string) => string =
     ?? ((id: string): string => id)
 
 /** Plugin source stamp so injected memory is never mistaken for a user prompt. */
-const PLUGIN_SOURCE: MessageSource = { kind: 'plugin', plugin: 'wangdefa-memory-hook' }
+const PLUGIN_SOURCE: MessageSource = { kind: 'plugin:wangdefa-memory-hook', plugin: 'wangdefa-memory-hook' }
 
 /** Plugin config: MCP tool names and injection cap. */
 export interface MemoryHookConfig {
@@ -101,20 +111,49 @@ async function callTool(
     args: Record<string, unknown>,
     signal: AbortSignal,
 ): Promise<ToolExecutionResult> {
-    return ctx.tools.execute({
-        // The host declares this as its own branded id type; which name that
-        // brand carries differs across DSH versions, so the resolved string is
-        // asserted here rather than imported by name.
-        callId: brandToolCallId(`wangdefa-memory-hook:${name}:${Date.now()}`) as never,
+    // 【DSH 0.4 适配】ctx.tools.execute 的入参/返回值在 0.4 变了：
+    //   旧（0.1.x）：execute({ callId, name, arguments, agent, signal }) → ToolExecutionResult
+    //   新（0.4） ：execute({ calls: [ToolCallBlock], signal, agent }) → ToolBatchResult
+    //      ToolCallBlock = { type: 'tool-call', id, name, arguments: JSON 字符串 }
+    //      ToolBatchResult = { results: [{ callId, result }], additionalContexts, concluded }
+    // 这里同时兼容两种形状：先按 0.4 的 batch 形状调用，返回里取第一条 result。
+    const callId = brandToolCallId(`wangdefa-memory-hook:${name}:${Date.now()}`)
+    const call = {
+        type: 'tool-call' as const,
+        id: callId as never,
         name,
-        arguments: args,
+        arguments: JSON.stringify(args),
+    }
+    const batch = await ctx.tools.execute({
+        calls: [call],
         agent,
         signal,
-    })
+    } as never) as unknown as { results?: Array<{ result?: ToolExecutionResult }> } | ToolExecutionResult
+    // 0.4：ToolBatchResult；旧版：直接是 ToolExecutionResult
+    const first = (batch as { results?: Array<{ result?: ToolExecutionResult }> }).results?.[0]
+    if (first && 'result' in first && first.result) return first.result
+    return batch as ToolExecutionResult
 }
 
 export const name = 'wangdefa-memory-hook'
 export const inject = ['agents', 'tools', 'sessions']
+
+/**
+ * Topic id passed to the memory engine as `sessionId`.
+ *
+ * The engine stores every record under a topic and indexes that column, but
+ * until now this plugin never sent one, so every conversation landed in the
+ * engine's `"default"` bucket and the index was useless. The DSH session id is
+ * the stable, per-conversation identity we already have, so it becomes the
+ * topic. Falls back to the agent id on hosts whose session object carries no
+ * id, and to the engine default only when neither is available.
+ */
+function topicIdFor(agent: Agent): string {
+    const sessionId = (agent.session as { id?: unknown } | undefined)?.id
+    if (typeof sessionId === 'string' && sessionId.length > 0) return sessionId
+    if (typeof agent.id === 'string' && agent.id.length > 0) return agent.id
+    return 'default'
+}
 
 /** Default engine download URL for the memory MCP server release asset. */
 const ENGINE_DOWNLOAD_URL =
@@ -387,7 +426,11 @@ export async function apply(ctx: Context, config: MemoryHookConfig = {}): Promis
         const snap = snapshotFor(agent)
         let recallText: string | undefined
         try {
-            const result = await callTool(ctx, agent, processMessageTool, { input: userText }, signal)
+            const result = await callTool(
+                ctx, agent, processMessageTool,
+                { input: userText, sessionId: topicIdFor(agent) },
+                signal,
+            )
             if (!result.isError) {
                 const value = result.value as { structuredContent?: unknown; content?: unknown } | undefined
                 const structured = value?.structuredContent

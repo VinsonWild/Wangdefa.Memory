@@ -1,5 +1,29 @@
 # Changelog / 更新记录
 
+## v1.1.11 (2026-12-27)
+
+### English
+#### New Features
+
+- **Session-level topics** — The plugin now passes the session id to the engine, and A-line only looks at the last 10 cards of the current session. Before, everything landed in `default`, so conversations saw each other's history.
+
+#### Bug Fixes
+
+- **Medium still came back as shallow** — A-line judged `medium` and loaded the overview, but the assembly gate only let `deep` through, and the overview was thrown away. Now whatever was fetched gets attached.
+- **DSH 0.4.0 compatibility** — Tool calls became a batch (`calls: [...]`, arguments as a JSON string, results under `results`), and injected messages need a plugin-scoped source kind. Both are adapted, the old shape is still accepted.
+- **Release ZIP missed the SQLite native libs** — Only the top level of the output was copied, so `runtimes/` was dropped and a machine that downloaded the engine could not find `e_sqlite3`.
+
+### 中文
+#### 新增功能
+
+- **会话级话题** — 插件把会话 ID 传给引擎，A线只看本会话最近 10 条。之前所有会话都落在 `default` 下，互相串味。
+
+#### 问题修复
+
+- **中档还是像浅的** — A线判了 `medium`、概览也读了，但拼装闸门只放 `deep` 过，概览被扔掉。现在取到什么就拼什么。
+- **适配 DSH 0.4.0** — 工具调用变成了批量（`calls: [...]`、参数是 JSON 字符串、结果在 `results` 下），注入消息的来源 kind 也变了。两处都适配了，旧形状仍兼容。
+- **发布 ZIP 漏了 SQLite 原生库** — 只拷了输出根目录，`runtimes/` 被漏掉，下到引擎的机器找不到 `e_sqlite3`。
+
 ## v1.1.10 (2026-09-23)
 
 ### English

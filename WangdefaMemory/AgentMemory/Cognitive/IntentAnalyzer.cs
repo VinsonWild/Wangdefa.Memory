@@ -35,7 +35,7 @@ public class IntentAnalyzer
         Console.WriteLine("[IntentAnalyzer] 1. 进入 A 线");
 
         // ★ 获取最近 10 张认知卡摘要和标签
-        var recentCardsSummary = GetRecentCognitiveCardsSummary(10);
+        var recentCardsSummary = GetRecentCognitiveCardsSummary(10, sessionId);
 
         // ===== 第一层：完整意图分析 =====
         var prompt = _instruction
@@ -89,18 +89,38 @@ public class IntentAnalyzer
     /// <summary>
     /// 获取最近 N 张已完成认知卡的摘要和标签
     /// </summary>
-    private string GetRecentCognitiveCardsSummary(int count = 10)
+    private string GetRecentCognitiveCardsSummary(int count = 10, string? sessionId = null)
     {
         if (string.IsNullOrEmpty(_cognitiveRecordsPath) || !Directory.Exists(_cognitiveRecordsPath))
         {
             return "（无历史记忆）";
         }
 
-        var files = Directory.GetFiles(_cognitiveRecordsPath, "认知_*.json")
-            .Select(f => new FileInfo(f))
-            .OrderByDescending(f => f.CreationTime)
-            .Take(count)
-            .ToList();
+        // 这是喂给 A 线 LLM 的「本会话上下文」，用于判断本次输入的意图与深浅。
+        // 必须限定在本会话内：混进别的会话会让 A 线基于不相干的内容做判断。
+        // 注意：这只影响 A 线的判断依据，不影响后续按标签的跨会话召回。
+        // 会话未指定时退回全局行为，兼容旧调用。
+        var filterBySession = !string.IsNullOrEmpty(sessionId);
+
+        var files = new List<FileInfo>();
+        foreach (var f in Directory.GetFiles(_cognitiveRecordsPath, "认知_*.json")
+                     .Select(x => new FileInfo(x))
+                     .OrderByDescending(x => x.CreationTime))
+        {
+            // 按时间倒序扫，凑够 count 条就停，不全量读盘
+            if (filterBySession)
+            {
+                // TopicId 存在卡片里，文件名看不出来，只能读卡片比对
+                try
+                {
+                    var peek = JsonSerializer.Deserialize<CognitiveRecordModel>(File.ReadAllText(f.FullName));
+                    if (peek == null || peek.TopicId != sessionId) continue;
+                }
+                catch { continue; }   // 损坏文件跳过
+            }
+            files.Add(f);
+            if (files.Count >= count) break;
+        }
 
         if (files.Count == 0)
         {

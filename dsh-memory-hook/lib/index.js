@@ -18,7 +18,7 @@ import { execSync } from "node:child_process";
 const brandToolCallId = llm.ToolCallId ?? llm.CallId ?? ((id) => id);
 /** Plugin source stamp so injected memory is never mistaken for a user prompt. */
 const PLUGIN_SOURCE = {
-	kind: "plugin",
+	kind: "plugin:wangdefa-memory-hook",
 	plugin: "wangdefa-memory-hook"
 };
 function blocksToText(content) {
@@ -43,13 +43,20 @@ function findString(value, field) {
 	}
 }
 async function callTool(ctx, agent, name, args, signal) {
-	return ctx.tools.execute({
-		callId: brandToolCallId(`wangdefa-memory-hook:${name}:${Date.now()}`),
+	const call = {
+		type: "tool-call",
+		id: brandToolCallId(`wangdefa-memory-hook:${name}:${Date.now()}`),
 		name,
-		arguments: args,
+		arguments: JSON.stringify(args)
+	};
+	const batch = await ctx.tools.execute({
+		calls: [call],
 		agent,
 		signal
 	});
+	const first = batch.results?.[0];
+	if (first && "result" in first && first.result) return first.result;
+	return batch;
 }
 const name = "wangdefa-memory-hook";
 const inject = [
@@ -57,6 +64,22 @@ const inject = [
 	"tools",
 	"sessions"
 ];
+/**
+* Topic id passed to the memory engine as `sessionId`.
+*
+* The engine stores every record under a topic and indexes that column, but
+* until now this plugin never sent one, so every conversation landed in the
+* engine's `"default"` bucket and the index was useless. The DSH session id is
+* the stable, per-conversation identity we already have, so it becomes the
+* topic. Falls back to the agent id on hosts whose session object carries no
+* id, and to the engine default only when neither is available.
+*/
+function topicIdFor(agent) {
+	const sessionId = agent.session?.id;
+	if (typeof sessionId === "string" && sessionId.length > 0) return sessionId;
+	if (typeof agent.id === "string" && agent.id.length > 0) return agent.id;
+	return "default";
+}
 /** Default engine download URL for the memory MCP server release asset. */
 const ENGINE_DOWNLOAD_URL = process.env.WANGDEFA_MEMORY_DOWNLOAD_URL ?? "https://github.com/VinsonWild/Wangdefa.Memory/releases/latest/download/WangdefaMemory.MCP.zip";
 /** GitHub API URL for checking the latest release version. */
@@ -256,7 +279,10 @@ async function apply(ctx, config = {}) {
 		const snap = snapshotFor(agent);
 		let recallText;
 		try {
-			const result = await callTool(ctx, agent, processMessageTool, { input: userText }, signal);
+			const result = await callTool(ctx, agent, processMessageTool, {
+				input: userText,
+				sessionId: topicIdFor(agent)
+			}, signal);
 			if (!result.isError) {
 				const structured = result.value?.structuredContent;
 				if (structured !== void 0 && structured !== null) recallText = typeof structured === "string" ? structured : JSON.stringify(structured);
